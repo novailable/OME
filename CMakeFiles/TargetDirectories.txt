@@ -1,4 +1,0 @@
-/home/aoo/OME_/build/CMakeFiles/ome_core.dir
-/home/aoo/OME_/build/CMakeFiles/ome.dir
-/home/aoo/OME_/build/CMakeFiles/edit_cache.dir
-/home/aoo/OME_/build/CMakeFiles/rebuild_cache.dir
