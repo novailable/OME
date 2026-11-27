@@ -19,8 +19,8 @@ find_package(Threads REQUIRED)
 # ============================================================
 
 set(OME_CORE_SOURCES
-    src/core/Ome.cpp
-	src/test/parser_test.cpp
+    core/Ome.cpp
+	test/parser_test.cpp
 )
 
 
@@ -29,7 +29,7 @@ set(OME_CORE_SOURCES
 # ============================================================
 
 # set(OME_CONCURRENCY_SOURCES
-#     src/concurrency/Spscqueue.cpp
+#     concurrency/Spscqueue.cpp
 # )
 
 
@@ -38,8 +38,8 @@ set(OME_CORE_SOURCES
 # ============================================================
 
 set(OME_FIX_SOURCES
-    # src/fix/FixMsg.cpp
-    src/fix/Parser.cpp
+    # fix/FixMsg.cpp
+    fix/Parser.cpp
 )
 
 
@@ -48,10 +48,10 @@ set(OME_FIX_SOURCES
 # ============================================================
 
 set(OME_NETWORK_SOURCES
-    src/network/Acceptor.cpp
-    src/network/Client.cpp
-    src/network/ClientManager.cpp
-    src/network/Server.cpp
+    network/Acceptor.cpp
+    network/Client.cpp
+    network/ClientManager.cpp
+    network/Server.cpp
 )
 
 
@@ -60,8 +60,8 @@ set(OME_NETWORK_SOURCES
 # ============================================================
 
 set(OME_ORDER_SOURCES
-    src/order/Order.cpp
-    src/order/OrderBook.cpp
+    order/Order.cpp
+    order/OrderBook.cpp
 )
 
 
@@ -70,13 +70,13 @@ set(OME_ORDER_SOURCES
 # ============================================================
 
 set(OME_REACTOR_SOURCES
-    src/reactor/Reactor.cpp
+    reactor/Reactor.cpp
 )
 
 if(APPLE)
-    list(APPEND OME_REACTOR_SOURCES src/reactor/Kqueue.cpp)
+    list(APPEND OME_REACTOR_SOURCES reactor/Kqueue.cpp)
 else()
-    list(APPEND OME_REACTOR_SOURCES src/reactor/Epoll.cpp)
+    list(APPEND OME_REACTOR_SOURCES reactor/Epoll.cpp)
 endif()
 
 
@@ -102,13 +102,13 @@ add_library(ome_core ${OME_SOURCES})
 
 target_include_directories(ome_core
     PUBLIC
-        ${PROJECT_SOURCE_DIR}/include
-        ${PROJECT_SOURCE_DIR}/include/core
-        ${PROJECT_SOURCE_DIR}/include/fix
-        ${PROJECT_SOURCE_DIR}/include/network
-        ${PROJECT_SOURCE_DIR}/include/order
-        ${PROJECT_SOURCE_DIR}/include/reactor
-		${PROJECT_SOURCE_DIR}/include/concurrency
+        ${PROJECT_SOURCE_DIR}/core
+        ${PROJECT_SOURCE_DIR}/fix
+        ${PROJECT_SOURCE_DIR}/network
+        ${PROJECT_SOURCE_DIR}/order
+        ${PROJECT_SOURCE_DIR}/reactor
+		${PROJECT_SOURCE_DIR}/concurrency
+        ${PROJECT_SOURCE_DIR}/utils
 )
 
 target_link_libraries(ome_core
@@ -147,8 +147,8 @@ if(OME_BUILD_TESTS)
     find_package(GTest REQUIRED)
 
     add_executable(ome_tests
-        src/test/parser_test.cpp
-        # src/test/spscqueue_test.cpp   # add once the file exists
+        test/parser_test.cpp
+        # test/spscqueue_test.cpp   # add once the file exists
     )
 
     target_link_libraries(ome_tests

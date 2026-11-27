@@ -1,0 +1,62 @@
+[
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -Wall -std=c++17 -o CMakeFiles/ome_core.dir/core/Ome.cpp.o -c /home/aoo/OME_/core/Ome.cpp",
+  "file": "/home/aoo/OME_/core/Ome.cpp"
+},
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -Wall -std=c++17 -o CMakeFiles/ome_core.dir/test/parser_test.cpp.o -c /home/aoo/OME_/test/parser_test.cpp",
+  "file": "/home/aoo/OME_/test/parser_test.cpp"
+},
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -Wall -std=c++17 -o CMakeFiles/ome_core.dir/fix/Parser.cpp.o -c /home/aoo/OME_/fix/Parser.cpp",
+  "file": "/home/aoo/OME_/fix/Parser.cpp"
+},
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -Wall -std=c++17 -o CMakeFiles/ome_core.dir/network/Acceptor.cpp.o -c /home/aoo/OME_/network/Acceptor.cpp",
+  "file": "/home/aoo/OME_/network/Acceptor.cpp"
+},
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -Wall -std=c++17 -o CMakeFiles/ome_core.dir/network/Client.cpp.o -c /home/aoo/OME_/network/Client.cpp",
+  "file": "/home/aoo/OME_/network/Client.cpp"
+},
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -Wall -std=c++17 -o CMakeFiles/ome_core.dir/network/ClientManager.cpp.o -c /home/aoo/OME_/network/ClientManager.cpp",
+  "file": "/home/aoo/OME_/network/ClientManager.cpp"
+},
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -Wall -std=c++17 -o CMakeFiles/ome_core.dir/network/Server.cpp.o -c /home/aoo/OME_/network/Server.cpp",
+  "file": "/home/aoo/OME_/network/Server.cpp"
+},
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -Wall -std=c++17 -o CMakeFiles/ome_core.dir/order/Order.cpp.o -c /home/aoo/OME_/order/Order.cpp",
+  "file": "/home/aoo/OME_/order/Order.cpp"
+},
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -Wall -std=c++17 -o CMakeFiles/ome_core.dir/order/OrderBook.cpp.o -c /home/aoo/OME_/order/OrderBook.cpp",
+  "file": "/home/aoo/OME_/order/OrderBook.cpp"
+},
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -Wall -std=c++17 -o CMakeFiles/ome_core.dir/reactor/Reactor.cpp.o -c /home/aoo/OME_/reactor/Reactor.cpp",
+  "file": "/home/aoo/OME_/reactor/Reactor.cpp"
+},
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -Wall -std=c++17 -o CMakeFiles/ome_core.dir/reactor/Epoll.cpp.o -c /home/aoo/OME_/reactor/Epoll.cpp",
+  "file": "/home/aoo/OME_/reactor/Epoll.cpp"
+},
+{
+  "directory": "/home/aoo/OME_/build",
+  "command": "/usr/bin/c++  -I/home/aoo/OME_/core -I/home/aoo/OME_/fix -I/home/aoo/OME_/network -I/home/aoo/OME_/order -I/home/aoo/OME_/reactor -I/home/aoo/OME_/concurrency -I/home/aoo/OME_/utils -O3 -DNDEBUG -std=c++17 -o CMakeFiles/ome.dir/main.cpp.o -c /home/aoo/OME_/main.cpp",
+  "file": "/home/aoo/OME_/main.cpp"
+}
+]

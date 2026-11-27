@@ -1,0 +1,2 @@
+/usr/bin/ar qc libome_core.a CMakeFiles/ome_core.dir/core/Ome.cpp.o CMakeFiles/ome_core.dir/test/parser_test.cpp.o CMakeFiles/ome_core.dir/fix/Parser.cpp.o CMakeFiles/ome_core.dir/network/Acceptor.cpp.o CMakeFiles/ome_core.dir/network/Client.cpp.o CMakeFiles/ome_core.dir/network/ClientManager.cpp.o CMakeFiles/ome_core.dir/network/Server.cpp.o CMakeFiles/ome_core.dir/order/Order.cpp.o CMakeFiles/ome_core.dir/order/OrderBook.cpp.o CMakeFiles/ome_core.dir/reactor/Reactor.cpp.o CMakeFiles/ome_core.dir/reactor/Epoll.cpp.o
+/usr/bin/ranlib libome_core.a
