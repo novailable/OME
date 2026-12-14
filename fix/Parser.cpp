@@ -14,23 +14,24 @@ bool    Parser::extract(std::string_view item, FixMsg& fix_msg)
 		field.value = item.substr(eq_pos + 1);
 		return (fix_msg.push(field));
 	}
+	fix_msg.status = FixMsgStatus::Corrupt;
     return (false);
 }
 
-FixMsg	Parser::try_extract(std::string_view raw)
-{
-	if (_read_pos > raw.size())
-		return ;
-	FixMsg	fix_msg;
+// size_t	Parser::find()
 
-	size_t	pos = 0;
-	while ((pos = raw.find(SOH)) != null)
+FixMsg	Parser::try_extract(std::string_view raw, size_t &readByte)
+{
+	// if (readByte > raw.size())
+	// 	return ;
+
+	FixMsg	fix_msg;
+	size_t	pos = 0, start = 0;
+	while ((pos = raw.find(SOH, start)) != null)
 	{
-		if (!extract(raw.substr(_read_pos, pos), fix_msg))
-		{
-			fix_msg.status = FixMsgStatus::Corrupt;
-			return ;
-		}
+		if (!extract(raw.substr(start, pos - start), fix_msg))
+			return fix_msg;
+		start = pos + 1;
 	}
 
 }

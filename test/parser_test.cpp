@@ -24,7 +24,9 @@ bool run_test(const TestCase& test) {
     bool actual_result = false;
 
     try {
-        Parser parse(formatted_msg);
+        Parser  parser;
+
+        FixMsg fixmsg = parser.try_extract(formatted_msg);
         // Assuming parse.isValid() or parse.parse() returns a boolean outcome.
         // Adjust this method call to match your Parser class API:
         actual_result = parse.valid(); 

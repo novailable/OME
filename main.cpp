@@ -7,7 +7,7 @@ int	main()
 {
     std::string ip = "127.0.0.1", port = "8080";
     Ome ome;
-    ome.run();
+    ome.test_parser();
     // ome.test_parser();
 	// ome.test_engine();
 

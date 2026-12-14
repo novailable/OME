@@ -21,7 +21,10 @@ class Client : public IPollable
         ClientManager  *_manager;
         
         std::vector<std::uint8_t>	_buffer;
+        size_t  _readByte = 0;
 		Parser	_parser;
+
+        void    extract_msg();
 
     public:
         Client(int fd, sockaddr_in addr, ClientManager *manager);

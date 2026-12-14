@@ -1,46 +1,64 @@
+
 #pragma once
 
+#include <cstdint>
+#include <cstddef>
 #include <string_view>
 #include <vector>
 
-
-enum struct	FixErrorCode : uint8_t
+enum struct FixErrorCode : uint8_t
 {
-	none,
-	tag_duplicate,
-	malformed_value,
-	bad_checksum
+    none,
+    tag_duplicate,
+    malformed_value,
+    bad_checksum
 };
 
 inline thread_local FixErrorCode fix_errcode = FixErrorCode::none;
 
-enum struct	FixMsgStatus
+enum struct FixMsgStatus
 {
-	Incomplete,
-	Complete,
-	Corrupt
+    Incomplete,
+    Complete,
+    Corrupt
 };
 
-struct	FixField
+struct FixField
 {
-	std::string_view	tag;
-	std::string_view	value;
+    std::string_view tag;
+    std::string_view value;
 };
 
-
-struct	FixMsg
+enum struct FixType
 {
-	FixMsgStatus	status;
-	size_t			capacity;
-	size_t			length;
-	size_t			checksum;
-	std::string_view	version;
-	size_t	checksum;
-	std::vector<FixField>		fields;
+    Heartbeat,
+    Logon,
+    Logout,
+    Reject,
+    ResendRequest,
+    SequenceRest,
+    TestRequest
+};
 
-	bool	check_version(FixField field);
-	bool	check_length(FixField field);
-	bool	check_checksum(FixField field);
-	bool	check(FixField field);
-	bool	push(FixField field);
+struct FixMsg
+{
+    FixMsgStatus status = FixMsgStatus::Incomplete;
+
+	bool	has_capacity = false;
+	size_t capacity = 0;  // FIX BodyLength (tag 9)
+    size_t length = 0;    // Calculated BodyLength
+    size_t checksum = 0;
+	size_t total_byte = 0;
+    
+
+
+    std::string_view version;
+
+    std::vector<FixField> fields;
+
+    bool check_version(FixField field);
+    bool check_length(FixField field);
+    bool check_checksum(FixField field);
+    bool check(FixField field);
+    bool push(FixField field);
 };

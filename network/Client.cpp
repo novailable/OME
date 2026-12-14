@@ -31,9 +31,7 @@ void    Client::handle(uint32_t events)
 			ssize_t	bytes = recv(_fd, buffer, CHUNK, 0);
 			if (bytes > 0)
 			{
-				std::cout << buffer << std::endl;
 				_buffer.insert(_buffer.end(), buffer, buffer + bytes);
-				_parser.try_extract(static_cast<std::string_view>(_buffer));
 			}
 			else if (bytes == 0)
 			{
@@ -44,27 +42,40 @@ void    Client::handle(uint32_t events)
 			 	break;
 			cleanup();
 			return ;
-			// size_t  pre_size = _buffer.size();
-			// _buffer.resize(pre_size + CHUNK);
-			// ssize_t bytes = recv(_fd, _buffer.data() + pre_size, CHUNK, 0);
-			// if (bytes > 0)
-			// {
-			// 	_buffer.resize(pre_size + static_cast<size_t>(bytes));
-			// 	continue;
-			// }
-			// _buffer.resize(pre_size);
-			// std::cout << "client : " << _buffer << std::endl;			
-			// if (bytes == 0)
-			// {
-			// 	std::cout << "disconnected" << std::endl;
-			// 	cleanup();
-			// 	return ;
-			// }
-			// if (errno == EAGAIN || errno == EWOULDBLOCK)
-			// 	break;
-			// cleanup();
-			// return ;
 		}
+
+		extract_msg();
+	}
+}
+
+void	Client::extract_msg()
+{
+	while (_readByte < _buffer.size())
+	{
+		std::string_view raw(
+			reinterpret_cast<const char*>(_buffer.data() + _readByte),
+			_buffer.size() - _readByte
+		);
+
+		size_t consumed = 0;
+		FixMsg fix_msg = _parser.try_extract(raw, consumed);
+
+		if (fix_msg.status == FixMsgStatus::Incomplete)
+			break; // Wait for more bytes from the network
+
+		if (fix_msg.status == FixMsgStatus::Corrupt)
+		{
+			// Handle bad message / disconnect
+			cleanup();
+			return;
+		}
+		_readByte += consumed;
+	}
+
+	if (_readByte > 0)
+	{
+		_buffer.erase(_buffer.begin(), _buffer.begin() + _readByte);
+		_readByte = 0;
 	}
 }
 
