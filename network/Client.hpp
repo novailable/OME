@@ -7,6 +7,7 @@
 #include "Fd.h"
 #include "IPollable.hpp"
 #include "Parser.hpp"
+#include "FixMsg.hpp"
 
 class ClientManager;
 
@@ -19,8 +20,8 @@ class Client : public IPollable
         sockaddr_in    _addr{};
         ClientManager  *_manager;
         
-        
-        std::string _buffer;
+        std::vector<std::uint8_t>	_buffer;
+		Parser	_parser;
 
     public:
         Client(int fd, sockaddr_in addr, ClientManager *manager);

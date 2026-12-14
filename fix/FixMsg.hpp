@@ -1,28 +1,46 @@
 #pragma once
 
 #include <string_view>
+#include <vector>
 
-class FixField
+
+enum struct	FixErrorCode : uint8_t
 {
-    public:
-        int tag() const;
-        std::string_view value() const;
+	none,
+	tag_duplicate,
+	malformed_value,
+	bad_checksum
 };
 
-class FixGroup
+inline thread_local FixErrorCode fix_errcode = FixErrorCode::none;
+
+enum struct	FixMsgStatus
 {
-    private:
-        std::vector<FixField>   _fields;
-    public:
-        FixField get(int tag) const;
-        FixGroup group(int countTag, size_t index) const;
+	Incomplete,
+	Complete,
+	Corrupt
 };
 
-class FixMessage
+struct	FixField
 {
-    private:
-        std::vector<Fix
-    public:
-        FixField get(int tag) const;
-        FixGroup group(int countTag, size_t index) const;
+	std::string_view	tag;
+	std::string_view	value;
+};
+
+
+struct	FixMsg
+{
+	FixMsgStatus	status;
+	size_t			capacity;
+	size_t			length;
+	size_t			checksum;
+	std::string_view	version;
+	size_t	checksum;
+	std::vector<FixField>		fields;
+
+	bool	check_version(FixField field);
+	bool	check_length(FixField field);
+	bool	check_checksum(FixField field);
+	bool	check(FixField field);
+	bool	push(FixField field);
 };
