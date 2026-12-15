@@ -4,26 +4,7 @@
 #include <charconv>
 #include <system_error>
 #include "Parser.hpp"
-
-static bool to_num(std::string_view value, size_t &result)
-{
-    if (value.empty())
-        return false;
-
-    size_t number = 0;
-
-    auto [ptr, ec] = std::from_chars(
-        value.data(),
-        value.data() + value.size(),
-        number
-    );
-
-    if (ec != std::errc() || ptr != value.data() + value.size())
-        return false;
-
-    result = number;
-    return true;
-}
+#include "Utils.hpp"
 
 bool FixMsg::check_version(FixField field)
 {
@@ -101,13 +82,14 @@ bool FixMsg::check_checksum(FixField field)
 bool FixMsg::check(FixField field)
 {
     return (
+        check_structure(field) &&
         check_version(field) &&
         check_length(field) &&
         check_checksum(field)
     );
 }
 
-bool FixMsg::push(FixField field)
+bool    FixMsg::check_structure(FixField field)
 {
     if (status != FixMsgStatus::Incomplete)
         return false;
@@ -119,6 +101,12 @@ bool FixMsg::push(FixField field)
     if (fields.size() == 1 && field.tag != "9")
         return false;
 
+    if (!to_num(field.tag))
+        return false;
+}
+
+bool FixMsg::push(FixField field)
+{
     if (!check(field))
         return false;
 

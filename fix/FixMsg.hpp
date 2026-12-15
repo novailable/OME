@@ -59,6 +59,7 @@ struct FixMsg
     bool check_version(FixField field);
     bool check_length(FixField field);
     bool check_checksum(FixField field);
+    bool check_structure(FixField field);
     bool check(FixField field);
     bool push(FixField field);
 };
