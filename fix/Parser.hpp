@@ -4,22 +4,23 @@
 #include "FixMsg.hpp"
 
 #ifndef SOH
-#define SOH	'\x01'
+#define SOH '\x01'
 #endif
 
-class	Parser
+class Parser
 {
-	private:
-		// static constexpr uint8_t	SOH = '\x01';
-		static constexpr std::size_t	null = std::string_view::npos;
-		std::string_view	_version;
+private:
+    static constexpr std::size_t null = std::string_view::npos;
+    FixMsg _current_msg; // Persists across partial TCP recv() calls
 
-		bool	extract(std::string_view item, FixMsg &fix_msg);
+    bool extract(std::string_view item);
 
-	public:
-		Parser();
-		~Parser();
+public:
+    Parser() = default;
+    ~Parser() = default;
 
-		// FixMsg	try_extract(std::vector<uint8_t>& raw, size_t& readByte);
-		FixMsg	try_extract(std::string_view raw, size_t& readByte);
+    // Consumes complete SOH-delimited tags from `raw`, advancing `readByte`
+    // for every tag already stored in `_current_msg`.
+    // Returns true when a Complete or Corrupt message is ready in `out`.
+    bool try_extract(std::string_view raw, size_t& readByte, FixMsg& out);
 };

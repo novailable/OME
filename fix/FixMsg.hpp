@@ -29,8 +29,9 @@ struct FixField
     std::string_view value;
 };
 
-enum struct FixType
+enum struct FixMsgType
 {
+    Undefined,
     Heartbeat,
     Logon,
     Logout,
@@ -50,7 +51,7 @@ struct FixMsg
     size_t checksum = 0;
 	size_t total_byte = 0;
     
-
+    FixMsgType type = FixMsgType::Undefined;
 
     std::string_view version;
 
@@ -61,5 +62,7 @@ struct FixMsg
     bool check_checksum(FixField field);
     bool check_structure(FixField field);
     bool check(FixField field);
-    bool push(FixField field);
+    bool push(std::string_view tag, std::string_view value);
+
+    void reset() noexcept;
 };

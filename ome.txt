@@ -103,540 +103,7 @@ class SPSCQueue
 
 			return tail == head;
 		}
-};#pragma once
-
-#include "Server.hpp"
-#include "OrderBook.hpp"
-#include "Spscqueue.hpp"
-#include <thread>
-#include <atomic>
-#include <chrono>
-
-class   Ome
-{
-    private:
-        Server  _server;
-    public:
-        Ome();
-        ~Ome();
-        void    run();
-        void    test_parser();
-		void	test_engine();
-};
-#pragma once
-
-#include <string_view>
-
-class FixField
-{
-    public:
-        int tag() const;
-        std::string_view value() const;
-};
-
-class FixGroup
-{
-    private:
-        std::vector<FixField>   _fields;
-    public:
-        FixField get(int tag) const;
-        FixGroup group(int countTag, size_t index) const;
-};
-
-class FixMessage
-{
-    private:
-        std::vector<Fix
-    public:
-        FixField get(int tag) const;
-        FixGroup group(int countTag, size_t index) const;
-};#pragma once
-
-#include <vector>
-#include <string>
-#include <initializer_list>
-#include <cstdint>
-#include <string_view>
-#include <charconv>
-#include <iostream>
-
-// FIX.4.2
-
-constexpr uint8_t   T34 = 1 << 0;
-constexpr uint8_t   T35 = 1 << 1;
-constexpr uint8_t   T49 = 1 << 2;
-constexpr uint8_t   T56 = 1 << 3;
-constexpr uint8_t   T52 = 1 << 4;
-
-struct  Field
-{
-    int tag;
-    std::string_view    value;
-};
-
-enum struct ErrCode : uint8_t
-{
-    None,
-    BadCheckSum,
-    BadBodyLength,
-    MissingRequiredTag,
-    DuplicateTag,
-    UnknownMsgType,
-    MalformedField,
-    InvalidEnum
-};
-
-// std::iostream std::operator<<(std::ostream &out, ErrCode parser_errno)
-// {
-//     std::string output;
-
-//     switch(parser_errno)
-//     {
-//         case ErrCode::None : "Nth wrong"; break;
-//         case ErrCode::BadCheckSum : "Bad Check Sum" ; break;
-//         case ErrCode::
-//     }
-// }
-
-inline thread_local ErrCode parser_errno = ErrCode::None;
-
-class   Parser
-{
-    private:
-        static constexpr    char SOH = '\x01';
-        uint8_t _tag_check = 0;
-        size_t _body_len = 0;
-        bool    _valid = false;
-        std::vector<Field>    _fields;
-
-        bool    extract(std::string_view item, int &tag, std::string_view &value);
-        bool    checksum(std::string_view raw, size_t start);
-        bool    requiredtag(int tag);
-        bool    tagcheck(unsigned tags);
-        // bool    bodytag();
-        // bool    fieldformats();
-
-        template <typename T>
-        bool    num_format(T &num, std::string_view n, size_t size = std::string_view::npos)
-        {
-            size = (size == std::string_view::npos) ? n.size() : size;
-            std::from_chars_result result = std::from_chars(n.data(), n.data() + size, num);
-            return (result.ec == std::errc{} && result.ptr == n.data() + size);
-        }
-
-    public:
-        Parser(std::string_view raw);
-        [[nodiscard]]
-        bool    get_header(std::string_view raw, size_t &start);
-        std::string_view    get(int tag);
-        bool    valid() const;
-        void    view_fileds() const;
-};
-#pragma once
-
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <netdb.h>
-#include <netinet/in.h>
-#include <stdexcept>
-#include <cstring>
-#include <iostream>
-#include <unistd.h>
-#include <fcntl.h>
-#include <set>
-#include <unordered_map>
-
-#include "Fd.h"
-#include "IPollable.hpp"
-#include "ClientManager.hpp"
-#include "Utils.hpp"
-
-class   Acceptor : public IPollable
-{
-    private:
-        std::string _ip, _port;
-        Fd _fd;
-        ClientManager   *_c_manager;
-
-
-    public:
-        Acceptor();
-        ~Acceptor();
-        void    set_c_manager(ClientManager &c_manager);
-        void    create_socket(std::string &ip, std::string port);
-        void    handle(uint32_t);
-        // bool    is_timeout() const;
-        // void    timeout();
-        // void    cleanup();
-        void    end();
-        int     fd() const;
-};
-#pragma once
-
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include <iostream>
-
-#include "Fd.h"
-#include "IPollable.hpp"
-#include "Parser.hpp"
-
-class ClientManager;
-
-class Client : public IPollable
-{
-    private:
-        Fd  _fd;
-        std::string _ip;
-        uint16_t    _port;
-        sockaddr_in    _addr{};
-        ClientManager  *_manager;
-        
-        
-        std::string _buffer;
-
-    public:
-        Client(int fd, sockaddr_in addr, ClientManager *manager);
-        ~Client();
-        void    handle(uint32_t events);
-        void    cleanup();
-        int fd() const;
-
-        std::string_view    data() const;
-        void    remove(size_t n);
-};
-#pragma once
-
-#include <unordered_map>
-#include <memory>
-
-#include "Reactor.hpp"
-#include "Client.hpp"
-
-class Client;
-
-class   ClientManager
-{
-    private:
-        Reactor    *_reactor;
-        std::unordered_map<int, std::unique_ptr<Client>>    _clients;
-        // std::vector<std::pair<std::string, int>>    _messages;
-
-    public:
-        ClientManager();
-
-        // ClientManager(Reactor &reactor);
-        void    set_reactor(Reactor& reactor);
-        void    create(int fd, sockaddr_in addr);
-        void    remove(int fd);
-        // void    add_message(std::string *msg);
-};
-#pragma once
-
-#include "Acceptor.hpp"
-#include "Reactor.hpp"
-#include "ClientManager.hpp"
-
-class Server
-{
-    private:
-        Acceptor    _acceptor;
-        Reactor     _reactor;
-        ClientManager   _c_manager;
-
-    public:
-        Server();
-        void    run();
-};
-#pragma once
-
-#include <map>
-#include <list>
-#include <unordered_map>
-#include <memory>
-#include <vector>
-#include "Order.hpp"
-#include "Trade.h"
-
-struct PriceLevel
-{
-    std::list<std::shared_ptr<Order>> orders;
-};
-
-class OrderBook
-{
-	private:
-		using OrderPtr = std::shared_ptr<Order>;
-
-		// Where a resting order's node lives, captured at insertion time,
-		// so cancel() never has to scan a price level to find it.
-		struct BookLocation
-		{
-			Price price;
-			std::list<OrderPtr>::iterator it;
-		};
-
-		std::map<Price, PriceLevel, std::greater<Price>> _bids;
-		std::map<Price, PriceLevel, std::less<Price>> _asks;
-		std::unordered_map<OrderId, OrderPtr> _orders;        // id -> order object
-		std::unordered_map<OrderId, BookLocation> _locations;  // id -> where it rests
-		std::vector<Trade> _trades;
-		uint64_t _timestamp = 0;
-
-	private:
-		void match_buy(OrderPtr incoming);
-		void match_sell(OrderPtr incoming);
-		void execute(const OrderPtr& incoming, const OrderPtr& resting, Quantity quantity, Price price);
-
-	public:
-		void add(OrderPtr order);
-		bool cancel(OrderId id);
-		const std::vector<Trade>& trades() const { return _trades; }
-		void clear_trades() { _trades.clear(); }
-		void print_book() const;
-};#pragma once
-
-#include <cstdint>
-#include <string>
-
-enum struct Side : uint8_t
-{
-    Buy,
-    Sell
-};
-
-enum struct Type : uint8_t
-{
-    Limit,
-    Market
-};
-
-enum struct Status : uint8_t
-{
-    New,
-    PartiallyFilled,
-    Filled,
-    Cancelled,
-    Rejected
-};
-
-using OrderId  = uint64_t;
-using ClientId = uint64_t;
-using Price    = int64_t;
-using Quantity = uint64_t;
-using Symbol   = std::string;
-
-class Order
-{
-	private:
-		OrderId     _id;
-		ClientId    _client_id;
-		Symbol      _symbol;
-		Side        _side;
-		Type        _type;
-		Price       _price;
-		Quantity    _quantity;
-		Quantity    _filled_qty;
-		Status      _status;
-		uint64_t    _timestamp;
-
-	public:
-		Order(
-			OrderId id,
-			ClientId client_id,
-			Symbol symbol,
-			Side side,
-			Type type,
-			Price price,
-			Quantity quantity,
-			uint64_t timestamp
-		);
-
-		OrderId id() const { return _id; }
-		ClientId client_id() const { return _client_id; }
-
-		const Symbol& symbol() const { return _symbol; }
-
-		Side side() const { return _side; }
-		Type type() const { return _type; }
-
-		Price price() const { return _price; }
-		Quantity quantity() const { return _quantity; }
-		Quantity filled_qty() const { return _filled_qty; }
-
-		Quantity remaining() const
-		{
-			return _quantity - _filled_qty;
-		}
-
-		Status status() const
-		{
-			return _status;
-		}
-
-		uint64_t timestamp() const
-		{
-			return _timestamp;
-		}
-
-		void fill(Quantity qty);
-		void cancel();
-};
-
-#ifndef EPOLL_HPP
-#define EPOLL_HPP
-
-#include <sys/epoll.h>
-#include <unistd.h>
-#include <errno.h>
-
-#include "Fd.h"
-#include "Polltypes.hpp"
-#include "IPollable.hpp"
-
-struct IPollable; // forward
-
-struct Epoll
-{
-	private: 
-		Fd	_fd;
-		static uint32_t		flags(PollFlags flags);
-		static PollFlags	flags(uint32_t events);
-
-	public:
-		Epoll();
-		~Epoll();
-		// static Epoll& instance();
-
-		int init();
-
-		int add_fd(IPollable* poll_obj,PollFlags events);
-		int mod_fd(IPollable* poll_obj, PollFlags events);
-		int del_fd(IPollable* poll_obj);
-
-		int wait(Events &ready, int timeout);
-		// void	objs_timeout();
-
-		int	fd() const;
-};
-
-#endif
-#ifndef IPOLLABLE_HPP
-#define IPOLLABLE_HPP
-
-struct	IPollable
-{
-	virtual	~IPollable() {};
-	virtual	int fd() const = 0;
-	virtual void	handle(uint32_t) = 0;
-	virtual bool	is_timeout() const {return (false);}
-	virtual void	timeout() {}
-	virtual void	cleanup() {}
-};
-
-#endif
-#pragma once
-
-#include <sys/event.h>
-#include <sys/types.h>
-#include <unistd.h>
-
-#include "Fd.h"
-#include "IPollable.hpp"
-#include "Polltypes.hpp"
-
-struct IPollable;
-
-struct Kqueue
-{
-    private:
-        Fd _fd;
-    public:
-        Kqueue();
-        ~Kqueue();
-        int init();
-		PollFlags	flags(int filter, uint16_t evflags);
-        int add_fd(IPollable* poll_obj, uint32_t flags);
-        int mod_fd(IPollable* poll_obj, uint32_t flags);
-        int del_fd(IPollable* poll_obj);
-        int wait(Events &ready, int timeout);
-        int fd() const;
-};#pragma once
-
-#include <cstdint>
-#include <array>
-
-struct IPollable;
-
-constexpr	int MAX_EVENTS = 1024;
-
-enum PollFlags : uint32_t
-{
-	NONE = 0,
-	READ = 1u << 0,
-	WRITE = 1u << 1,
-	ERR = 1u << 2,
-	HUP = 1u << 3,
-	EDGE = 1u << 4,
-};
-
-inline PollFlags operator|(PollFlags a, PollFlags b)
-{
-    return static_cast<PollFlags>(static_cast<uint32_t>(a) | static_cast<uint32_t>(b));
-}
-
-inline PollFlags operator&(PollFlags a, PollFlags b)
-{
-    return static_cast<PollFlags>(static_cast<uint32_t>(a) & static_cast<uint32_t>(b));
-}
-
-struct Event
-{
-	IPollable	*obj;
-	PollFlags	flags;
-};
-
-using Events = std::array<Event, MAX_EVENTS>;#pragma once
-
-#if defined(__linux__)
-	#include "Epoll.hpp"
-	using PlatformPoller = Epoll;
-#elif defined(__APPLE__)
-	#include "Kqueue.hpp"
-	using PlatformPoller = Kqueue;
-#endif
-
-#include "IPollable.hpp"
-#include "Utils.hpp"
-
-#include <queue>
-#include <atomic>
-
-class Reactor
-{
-private:
-    PlatformPoller		_poller;
-    std::atomic<bool>   _running;
-
-public:
-    Reactor();
-    ~Reactor();
-
-    void run();
-    void add(IPollable* poll_obj, PollFlags events);
-    void del(IPollable* poll_obj);
-    void stop();
-};
-#pragma once
-
-#include <system_error>
-#include <iostream>
-
-[[noreturn]] inline void throw_(const char *msg)
-{
-    throw   std::system_error(errno, std::generic_category(), msg);
-}
-#include "Ome.hpp"
+};#include "Ome.hpp"
 #include "Parser.hpp"
 
 #include <algorithm>
@@ -660,11 +127,14 @@ void    Ome::run()
 
 void    Ome::test_parser()
 {
+	
     std::string msg = "8=FIX.4.4|9=72|35=1|49=BuySide|56=SellSide|34=2|52=20190605-16:56:17.419|112=TestReqID|10=215|8=FIX.4.4|9=72|35=1|49=BuySide|";
-    Parser  parser(sanitize_fix(msg));
-    run_all_tests();
-    parser.view_fileds();
-    std::cout << parser.valid() << std::endl;
+    Parser  parser;
+
+    FixMsg  fixmsg = parser.try_extract(sanitize_fix(msg));
+    if (fixmsg.status != FixMsgStatus::Complete)
+        std::cout << "error" << std::endl;
+    // run_all_tests();
 }
 
 static SPSCQueue<Order, 1024> g_queue;
@@ -754,9 +224,278 @@ void	Ome::test_engine()
  
     producer_thread.join();
     matcher_thread.join();
-}#include "FixMsg.hpp"
+}#pragma once
+
+#include "Server.hpp"
+#include "OrderBook.hpp"
+#include "Spscqueue.hpp"
+#include <thread>
+#include <atomic>
+#include <chrono>
+
+class   Ome
+{
+    private:
+        Server  _server;
+    public:
+        Ome();
+        ~Ome();
+        void    run();
+        void    test_parser();
+		void	test_engine();
+};
+
+#include "FixMsg.hpp"
+
+#include <charconv>
+#include <system_error>
+#include "Parser.hpp"
+#include "Utils.hpp"
+
+bool FixMsg::check_version(FixField field)
+{
+    if (field.tag != "8")
+        return true;
+
+    if (!version.empty())
+    {
+        fix_errcode = FixErrorCode::tag_duplicate;
+        return false;
+    }
+
+    if (field.value.empty())
+    {
+        fix_errcode = FixErrorCode::malformed_value;
+        return false;
+    }
+
+    version = field.value;
+    return true;
+}
+
+bool FixMsg::check_length(FixField field)
+{
+    if (field.tag != "9")
+        return true;
+
+    if (has_capacity || version.empty())
+    {
+        fix_errcode = FixErrorCode::tag_duplicate;
+        return false;
+    }
+
+    if (!to_num(field.value, capacity))
+    {
+        fix_errcode = FixErrorCode::malformed_value;
+        return false;
+    }
+    has_capacity = true;
+    return true;
+}
+
+bool FixMsg::check_checksum(FixField field)
+{
+    if (field.tag != "10")
+        return true;
+
+    if (!has_capacity)
+    {
+        fix_errcode = FixErrorCode::malformed_value;
+        return false;
+    }
+
+    if (!to_num(field.value, checksum) || checksum > 255)
+    {
+        fix_errcode = FixErrorCode::malformed_value;
+        return false;
+    }
+
+    if ((total_byte % 256) != checksum)
+    {
+        fix_errcode = FixErrorCode::bad_checksum;
+        return false;
+    }
+
+    if (length != capacity)
+    {
+        fix_errcode = FixErrorCode::malformed_value;
+        return false;
+    }
+
+    return true;
+}
+
+bool FixMsg::check(FixField field)
+{
+    return (
+        check_structure(field) &&
+        check_version(field) &&
+        check_length(field) &&
+        check_checksum(field)
+    );
+}
+
+bool    FixMsg::check_structure(FixField field)
+{
+    if (status != FixMsgStatus::Incomplete)
+        return false;
+
+    // FIX messages start with tag 8, followed by tag 9.
+    if (fields.empty() && field.tag != "8")
+        return false;
+
+    if (fields.size() == 1 && field.tag != "9")
+        return false;
+
+    if (!to_num(field.tag))
+        return false;
+}
+
+bool FixMsg::push(FixField field)
+{
+    if (!check(field))
+        return false;
+
+    // Calculate BodyLength from fields after tag 9,
+    // excluding tag 10.
+
+    if (field.tag != "10")
+    {
+        if (fields.size() >= 2)
+            length += field.tag.size()  + 2 + field.value.size();
+        for (unsigned char c : field.tag)
+            total_byte += c;
+        for (unsigned char c : field.value)
+            total_byte += c;
+        total_byte += '=' + SOH;
+    }
+    fields.push_back(field);
+
+    if (field.tag == "10")
+        status = FixMsgStatus::Complete;
+
+    return true;
+}
+
+#pragma once
+
+#include <cstdint>
+#include <cstddef>
+#include <string_view>
+#include <vector>
+
+enum struct FixErrorCode : uint8_t
+{
+    none,
+    tag_duplicate,
+    malformed_value,
+    bad_checksum
+};
+
+inline thread_local FixErrorCode fix_errcode = FixErrorCode::none;
+
+enum struct FixMsgStatus
+{
+    Incomplete,
+    Complete,
+    Corrupt
+};
+
+struct FixField
+{
+    std::string_view tag;
+    std::string_view value;
+};
+
+enum struct FixMsgType
+{
+    Undefined,
+    Heartbeat,
+    Logon,
+    Logout,
+    Reject,
+    ResendRequest,
+    SequenceRest,
+    TestRequest
+};
+
+struct FixMsg
+{
+    FixMsgStatus status = FixMsgStatus::Incomplete;
+
+	bool	has_capacity = false;
+	size_t capacity = 0;  // FIX BodyLength (tag 9)
+    size_t length = 0;    // Calculated BodyLength
+    size_t checksum = 0;
+	size_t total_byte = 0;
+    
+    FixType type 
+
+    std::string_view version;
+
+    std::vector<FixField> fields;
+
+    bool check_version(FixField field);
+    bool check_length(FixField field);
+    bool check_checksum(FixField field);
+    bool check_structure(FixField field);
+    bool check(FixField field);
+    bool push(FixField field);
+};
+#include "FixMsg.hpp"
+
+
+
+void    process(FixMsg msg)
+{
+    FixField    msg_type = msg.fields[3];
+
+    if (msg_type.tag != "35")
+        return ;
+    if (msg_type.value == "A")
+        msg.type = FixMsgType::Logon;
+    if (msg)
+}#pragma once
+
+#include "FixMsg.hpp"
 
 #include "Parser.hpp"
+
+Parser::Parser() {}
+
+Parser::~Parser() {}
+
+bool    Parser::extract(std::string_view item, FixMsg& fix_msg)
+{
+    size_t  eq_pos = item.find('=');
+    if (eq_pos != std::string_view::npos)
+    {
+		FixField	field;
+		field.tag = item.substr(eq_pos);
+		field.value = item.substr(eq_pos + 1);
+		return (fix_msg.push(field));
+	}
+	fix_msg.status = FixMsgStatus::Corrupt;
+    return (false);
+}
+
+// size_t	Parser::find()
+
+FixMsg	Parser::try_extract(std::string_view raw, size_t &readByte)
+{
+	// if (readByte > raw.size())
+	// 	return ;
+
+	FixMsg	fix_msg;
+	size_t	pos = 0, start = 0;
+	while ((pos = raw.find(SOH, start)) != null)
+	{
+		if (!extract(raw.substr(start, pos - start), fix_msg))
+			return fix_msg;
+		start = pos + 1;
+	}
+
+}#include "Parser.hpp"
 
 bool    Parser::extract(std::string_view item, int &tag, std::string_view &value)
 {
@@ -969,6 +708,115 @@ bool    Parser::valid() const
 {
     return (_valid);
 }
+#pragma once
+
+#include <string_view>
+#include "FixMsg.hpp"
+
+#ifndef SOH
+#define SOH	'\x01'
+#endif
+
+class	Parser
+{
+	private:
+		// static constexpr uint8_t	SOH = '\x01';
+		static constexpr std::size_t	null = std::string_view::npos;
+		std::string_view	_version;
+
+		bool	extract(std::string_view item, FixMsg &fix_msg);
+
+	public:
+		Parser();
+		~Parser();
+
+		// FixMsg	try_extract(std::vector<uint8_t>& raw, size_t& readByte);
+		FixMsg	try_extract(std::string_view raw, size_t& readByte);
+};
+#pragma once
+
+#include <vector>
+#include <string>
+#include <initializer_list>
+#include <cstdint>
+#include <string_view>
+#include <charconv>
+#include <iostream>
+
+// FIX.4.2
+
+constexpr uint8_t   T34 = 1 << 0;
+constexpr uint8_t   T35 = 1 << 1;
+constexpr uint8_t   T49 = 1 << 2;
+constexpr uint8_t   T56 = 1 << 3;
+constexpr uint8_t   T52 = 1 << 4;
+
+struct  Field
+{
+    int tag;
+    std::string_view    value;
+};
+
+enum struct ErrCode : uint8_t
+{
+    None,
+    BadCheckSum,
+    BadBodyLength,
+    MissingRequiredTag,
+    DuplicateTag,
+    UnknownMsgType,
+    MalformedField,
+    InvalidEnum
+};
+
+// std::iostream std::operator<<(std::ostream &out, ErrCode parser_errno)
+// {
+//     std::string output;
+
+//     switch(parser_errno)
+//     {
+//         case ErrCode::None : "Nth wrong"; break;
+//         case ErrCode::BadCheckSum : "Bad Check Sum" ; break;
+//         case ErrCode::
+//     }
+// }
+
+inline thread_local ErrCode parser_errno = ErrCode::None;
+
+class   Parser
+{
+    private:
+        static constexpr    char SOH = '\x01';
+        uint8_t _tag_check = 0;
+        size_t _body_len = 0;
+        bool    _valid = false;
+        std::vector<Field>    _fields;
+
+        bool    extract(std::string_view item, int &tag, std::string_view &value);
+        bool    checksum(std::string_view raw, size_t start);
+        bool    requiredtag(int tag);
+        bool    tagcheck(unsigned tags);
+        // bool    bodytag();
+        // bool    fieldformats();
+
+        template <typename T>
+        bool    num_format(T &num, std::string_view n, size_t size = std::string_view::npos)
+        {
+            size = (size == std::string_view::npos) ? n.size() : size;
+            std::from_chars_result result = std::from_chars(n.data(), n.data() + size, num);
+            return (result.ec == std::errc{} && result.ptr == n.data() + size);
+        }
+
+    public:
+		Parser();
+		~Parser();
+        Parser(std::string_view raw);
+        [[nodiscard]]
+        bool    get_header(std::string_view raw, size_t &start);
+        std::string_view    get(int tag);
+        bool    valid() const;
+        void    view_fileds() const;
+};
 #include "Server.hpp"
 #include "Utils.hpp"
 
@@ -1061,7 +909,46 @@ void    Acceptor::handle(uint32_t events)
         }
         _c_manager->create(client_fd, client_addr);
     }
-}#include "Client.hpp"
+}#pragma once
+
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netdb.h>
+#include <netinet/in.h>
+#include <stdexcept>
+#include <cstring>
+#include <iostream>
+#include <unistd.h>
+#include <fcntl.h>
+#include <set>
+#include <unordered_map>
+
+#include "Fd.h"
+#include "IPollable.hpp"
+#include "ClientManager.hpp"
+#include "Utils.hpp"
+
+class   Acceptor : public IPollable
+{
+    private:
+        std::string _ip, _port;
+        Fd _fd;
+        ClientManager   *_c_manager;
+
+
+    public:
+        Acceptor();
+        ~Acceptor();
+        void    set_c_manager(ClientManager &c_manager);
+        void    create_socket(std::string &ip, std::string port);
+        void    handle(uint32_t);
+        // bool    is_timeout() const;
+        // void    timeout();
+        // void    cleanup();
+        void    end();
+        int     fd() const;
+};
+#include "Client.hpp"
 #include "ClientManager.hpp"
 
 Client::Client(int fd, sockaddr_in addr, ClientManager *manager) : _fd(fd), _addr(addr), _manager(manager)
@@ -1079,35 +966,67 @@ Client::Client(int fd, sockaddr_in addr, ClientManager *manager) : _fd(fd), _add
 
 Client::~Client()  {}
 
+
+// "8=FIX.4.49=7335=A34=949=CLIENT152=20261208-17:48:48.73256=YOUR_SERVER98=0108=3010=142"
+
 void    Client::handle(uint32_t events)
 {
-	if (events & EPOLLIN)
-		std::cout << "reading" << std::endl;
-    constexpr   size_t  CHUNK = 4096;
-    std::cout << "client read" << std::endl;
-    while(true)
-    {
-        size_t  pre_size = _buffer.size();
-        _buffer.resize(pre_size + CHUNK);
-        ssize_t bytes = recv(_fd, _buffer.data() + pre_size, CHUNK, 0);
-        if (bytes > 0)
-        {
-            _buffer.resize(pre_size + static_cast<size_t>(bytes));
-            continue;
-        }
-        _buffer.resize(pre_size);
+	if (events & READ)
+	{
+		constexpr   size_t  CHUNK = 4096;
+		uint8_t		buffer[CHUNK];
+		FixMsg		fix_msg;
+		while(true)
+		{
+			ssize_t	bytes = recv(_fd, buffer, CHUNK, 0);
+			if (bytes > 0)
+			{
+				_buffer.insert(_buffer.end(), buffer, buffer + bytes);
+			}
+			else if (bytes == 0)
+			{
+				cleanup();
+				return ;
+			}
+			else if (errno == EAGAIN || errno == EWOULDBLOCK)
+			 	break;
+			cleanup();
+			return ;
+		}
 
-        if (bytes == 0)
-        {
-            std::cout << "disconnected" << std::endl;
-            cleanup();
-            return ;
-        }
-        if (errno == EAGAIN || errno == EWOULDBLOCK)
-            break;
-        cleanup();
-        return ;
-    }
+		extract_msg();
+	}
+}
+
+void	Client::extract_msg()
+{
+	while (_readByte < _buffer.size())
+	{
+		std::string_view raw(
+			reinterpret_cast<const char*>(_buffer.data() + _readByte),
+			_buffer.size() - _readByte
+		);
+
+		size_t consumed = 0;
+		FixMsg fix_msg = _parser.try_extract(raw, consumed);
+
+		if (fix_msg.status == FixMsgStatus::Incomplete)
+			break; // Wait for more bytes from the network
+
+		if (fix_msg.status == FixMsgStatus::Corrupt)
+		{
+			// Handle bad message / disconnect
+			cleanup();
+			return;
+		}
+		_readByte += consumed;
+	}
+
+	if (_readByte > 0)
+	{
+		_buffer.erase(_buffer.begin(), _buffer.begin() + _readByte);
+		_readByte = 0;
+	}
 }
 
 void    Client::cleanup()
@@ -1123,6 +1042,44 @@ int Client::fd() const
     return (_fd);
 }
 
+#pragma once
+
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <iostream>
+
+#include "Fd.h"
+#include "IPollable.hpp"
+#include "Parser.hpp"
+#include "FixMsg.hpp"
+
+class ClientManager;
+
+class Client : public IPollable
+{
+    private:
+        Fd  _fd;
+        std::string _ip;
+        uint16_t    _port;
+        sockaddr_in    _addr{};
+        ClientManager  *_manager;
+        
+        std::vector<std::uint8_t>	_buffer;
+        size_t  _readByte = 0;
+		Parser	_parser;
+
+        void    extract_msg();
+
+    public:
+        Client(int fd, sockaddr_in addr, ClientManager *manager);
+        ~Client();
+        void    handle(uint32_t events);
+        void    cleanup();
+        int fd() const;
+
+        std::string_view    data() const;
+        void    remove(size_t n);
+};
 #include "ClientManager.hpp"
 
 // ClientManager::ClientManager(Reactor &reactor) : _reactor(reactor) {}
@@ -1158,7 +1115,33 @@ void    ClientManager::set_reactor(Reactor& reactor)
 // void    ClientManager::add_message(const chars)
 // {
     
-// }#include "Server.hpp"
+// }#pragma once
+
+#include <unordered_map>
+#include <memory>
+
+#include "Reactor.hpp"
+#include "Client.hpp"
+
+class Client;
+
+class   ClientManager
+{
+    private:
+        Reactor    *_reactor;
+        std::unordered_map<int, std::unique_ptr<Client>>    _clients;
+        // std::vector<std::pair<std::string, int>>    _messages;
+
+    public:
+        ClientManager();
+
+        // ClientManager(Reactor &reactor);
+        void    set_reactor(Reactor& reactor);
+        void    create(int fd, sockaddr_in addr);
+        void    remove(int fd);
+        // void    add_message(std::string *msg);
+};
+#include "Server.hpp"
 
 Server::Server()
 {
@@ -1174,7 +1157,24 @@ void    Server::run()
     _c_manager.set_reactor(_reactor);
     _acceptor.set_c_manager(_c_manager);
     _reactor.run();
-}#include "OrderBook.hpp"
+}#pragma once
+
+#include "Acceptor.hpp"
+#include "Reactor.hpp"
+#include "ClientManager.hpp"
+
+class Server
+{
+    private:
+        Acceptor    _acceptor;
+        Reactor     _reactor;
+        ClientManager   _c_manager;
+
+    public:
+        Server();
+        void    run();
+};
+#include "OrderBook.hpp"
 #include <algorithm>
 #include <iostream>
 
@@ -1375,7 +1375,53 @@ void OrderBook::print_book() const
         std::cout << price << " x " << total << '\n';
     }
     std::cout << "================================\n";
-}#include "Order.hpp"
+}#pragma once
+
+#include <map>
+#include <list>
+#include <unordered_map>
+#include <memory>
+#include <vector>
+#include "Order.hpp"
+#include "Trade.h"
+
+struct PriceLevel
+{
+    std::list<std::shared_ptr<Order>> orders;
+};
+
+class OrderBook
+{
+	private:
+		using OrderPtr = std::shared_ptr<Order>;
+
+		// Where a resting order's node lives, captured at insertion time,
+		// so cancel() never has to scan a price level to find it.
+		struct BookLocation
+		{
+			Price price;
+			std::list<OrderPtr>::iterator it;
+		};
+
+		std::map<Price, PriceLevel, std::greater<Price>> _bids;
+		std::map<Price, PriceLevel, std::less<Price>> _asks;
+		std::unordered_map<OrderId, OrderPtr> _orders;        // id -> order object
+		std::unordered_map<OrderId, BookLocation> _locations;  // id -> where it rests
+		std::vector<Trade> _trades;
+		uint64_t _timestamp = 0;
+
+	private:
+		void match_buy(OrderPtr incoming);
+		void match_sell(OrderPtr incoming);
+		void execute(const OrderPtr& incoming, const OrderPtr& resting, Quantity quantity, Price price);
+
+	public:
+		void add(OrderPtr order);
+		bool cancel(OrderId id);
+		const std::vector<Trade>& trades() const { return _trades; }
+		void clear_trades() { _trades.clear(); }
+		void print_book() const;
+};#include "Order.hpp"
 #include <stdexcept>
 
 Order::Order(
@@ -1422,6 +1468,111 @@ void Order::cancel()
     _status = Status::Cancelled;
 }
 
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+enum struct Side : uint8_t
+{
+    Buy,
+    Sell
+};
+
+enum struct Type : uint8_t
+{
+    Limit,
+    Market
+};
+
+enum struct Status : uint8_t
+{
+    New,
+    PartiallyFilled,
+    Filled,
+    Cancelled,
+    Rejected
+};
+
+using OrderId  = uint64_t;
+using ClientId = uint64_t;
+using Price    = int64_t;
+using Quantity = uint64_t;
+using Symbol   = std::string;
+
+class Order
+{
+	private:
+		OrderId     _id;
+		ClientId    _client_id;
+		Symbol      _symbol;
+		Side        _side;
+		Type        _type;
+		Price       _price;
+		Quantity    _quantity;
+		Quantity    _filled_qty;
+		Status      _status;
+		uint64_t    _timestamp;
+
+	public:
+		Order(
+			OrderId id,
+			ClientId client_id,
+			Symbol symbol,
+			Side side,
+			Type type,
+			Price price,
+			Quantity quantity,
+			uint64_t timestamp
+		);
+
+		OrderId id() const { return _id; }
+		ClientId client_id() const { return _client_id; }
+
+		const Symbol& symbol() const { return _symbol; }
+
+		Side side() const { return _side; }
+		Type type() const { return _type; }
+
+		Price price() const { return _price; }
+		Quantity quantity() const { return _quantity; }
+		Quantity filled_qty() const { return _filled_qty; }
+
+		Quantity remaining() const
+		{
+			return _quantity - _filled_qty;
+		}
+
+		Status status() const
+		{
+			return _status;
+		}
+
+		uint64_t timestamp() const
+		{
+			return _timestamp;
+		}
+
+		void fill(Quantity qty);
+		void cancel();
+};
+
+#pragma once
+
+#include "Order.hpp"
+
+struct Trade
+{
+    OrderId  buy_id;
+    OrderId  sell_id;
+
+    Symbol   symbol;
+
+    Price    price;
+    Quantity quantity;
+
+    uint64_t timestamp;
+};
 #include "Epoll.hpp"
 #include "IPollable.hpp"
 #include "Utils.hpp"
@@ -1565,6 +1716,58 @@ int	Epoll::fd() const
 {
 	return (_fd);
 }
+#ifndef EPOLL_HPP
+#define EPOLL_HPP
+
+#include <sys/epoll.h>
+#include <unistd.h>
+#include <errno.h>
+
+#include "Fd.h"
+#include "Polltypes.hpp"
+#include "IPollable.hpp"
+
+struct IPollable; // forward
+
+struct Epoll
+{
+	private: 
+		Fd	_fd;
+		static uint32_t		flags(PollFlags flags);
+		static PollFlags	flags(uint32_t events);
+
+	public:
+		Epoll();
+		~Epoll();
+		// static Epoll& instance();
+
+		int init();
+
+		int add_fd(IPollable* poll_obj,PollFlags events);
+		int mod_fd(IPollable* poll_obj, PollFlags events);
+		int del_fd(IPollable* poll_obj);
+
+		int wait(Events &ready, int timeout);
+		// void	objs_timeout();
+
+		int	fd() const;
+};
+
+#endif
+#ifndef IPOLLABLE_HPP
+#define IPOLLABLE_HPP
+
+struct	IPollable
+{
+	virtual	~IPollable() {};
+	virtual	int fd() const = 0;
+	virtual void	handle(uint32_t) = 0;
+	virtual bool	is_timeout() const {return (false);}
+	virtual void	timeout() {}
+	virtual void	cleanup() {}
+};
+
+#endif
 #include "Kqueue.hpp"
 #include "IPollable.hpp"
 #include "Utils.hpp"
@@ -1629,7 +1832,67 @@ int Kqueue::wait(Events &ready, int timeout)
     return (hits);
 }
 
-int Kqueue::fd() const { return (_fd); }#include "Reactor.hpp"
+int Kqueue::fd() const { return (_fd); }#pragma once
+
+#include <sys/event.h>
+#include <sys/types.h>
+#include <unistd.h>
+
+#include "Fd.h"
+#include "IPollable.hpp"
+#include "Polltypes.hpp"
+
+struct IPollable;
+
+struct Kqueue
+{
+    private:
+        Fd _fd;
+    public:
+        Kqueue();
+        ~Kqueue();
+        int init();
+		PollFlags	flags(int filter, uint16_t evflags);
+        int add_fd(IPollable* poll_obj, uint32_t flags);
+        int mod_fd(IPollable* poll_obj, uint32_t flags);
+        int del_fd(IPollable* poll_obj);
+        int wait(Events &ready, int timeout);
+        int fd() const;
+};#pragma once
+
+#include <cstdint>
+#include <array>
+
+struct IPollable;
+
+constexpr	int MAX_EVENTS = 1024;
+
+enum PollFlags : uint32_t
+{
+	NONE = 0,
+	READ = 1u << 0,
+	WRITE = 1u << 1,
+	ERR = 1u << 2,
+	HUP = 1u << 3,
+	EDGE = 1u << 4,
+};
+
+inline PollFlags operator|(PollFlags a, PollFlags b)
+{
+    return static_cast<PollFlags>(static_cast<uint32_t>(a) | static_cast<uint32_t>(b));
+}
+
+inline PollFlags operator&(PollFlags a, PollFlags b)
+{
+    return static_cast<PollFlags>(static_cast<uint32_t>(a) & static_cast<uint32_t>(b));
+}
+struct Event
+{
+	IPollable	*obj;
+	PollFlags	flags;
+};
+
+using Events = std::array<Event, MAX_EVENTS>;#include "Reactor.hpp"
 #include "Utils.hpp"
 
 Reactor::Reactor() : _running(false)
@@ -1684,142 +1947,129 @@ void Reactor::run()
 void Reactor::stop()
 {
     _running = false;
-}#include <iostream>
-#include <string>
-#include <vector>
-#include <algorithm>
-#include "Parser.hpp"
+}#pragma once
 
-// Utility to replace visual pipe symbols '|' with actual FIX SOH (\x01) delimiters
-inline std::string sanitize_fix(std::string msg) {
-    std::replace(msg.begin(), msg.end(), '|', '\x01');
-    return msg;
-}
+#if defined(__linux__)
+	#include "Epoll.hpp"
+	using PlatformPoller = Epoll;
+#elif defined(__APPLE__)
+	#include "Kqueue.hpp"
+	using PlatformPoller = Kqueue;
+#endif
 
-// Struct to hold individual test case definitions
-struct TestCase {
-    int id;
-    std::string name;
-    std::string raw_msg;
-    bool expected_valid;
-};
+#include "IPollable.hpp"
+#include "Utils.hpp"
 
-// Runner function: compares actual parser output with expected boolean
-bool run_test(const TestCase& test) {
-    std::string formatted_msg = sanitize_fix(test.raw_msg);
-    bool actual_result = false;
+#include <queue>
+#include <atomic>
 
-    try {
-        Parser parse(formatted_msg);
-        // Assuming parse.isValid() or parse.parse() returns a boolean outcome.
-        // Adjust this method call to match your Parser class API:
-        actual_result = parse.valid(); 
-    } 
-    catch (...) {
-        // If your parser throws on invalid input instead of returning false
-        actual_result = false; 
-    }
-
-    bool passed = (actual_result == test.expected_valid);
-
-    if (!passed)
-        std::cout << "parser err: " << (int)parser_errno << std::endl;
-    std::cout << "[" << (passed ? "PASS" : "FAIL") << "] Test " 
-              << (test.id < 10 ? "0" : "") << test.id << ": " 
-              << test.name << std::endl;
-
-    if (!passed) {
-        std::cout << "   Expected: " << (test.expected_valid ? "true" : "false")
-                  << " | Got: " << (actual_result ? "true" : "false") << "\n";
-    }
-
-    return passed;
-}
-
-// Execution suite for all 44 FIX message scenarios
-void run_all_tests() {
-    const std::vector<TestCase> tests = {
-        // ID, Description, Raw FIX Message, Expected Result
-        {1, "Valid New Order Single", "8=FIX.4.4|9=72|35=1|49=BuySide|56=SellSide|34=2|52=20190605-16:56:17.419|112=TestReqID|10=215|", true},
-        {2, "Empty message", "", false},
-        {3, "Missing SOH", "8=FIX.4.49=10535=D34=149=CLIENT56=SERVER11=ORDER155=AAPL54=138=10040=244=150.5010=118", false},
-        {4, "Wrong first tag", "35=D|8=FIX.4.4|9=105|34=1|49=CLIENT|56=SERVER|10=118|", false},
-        {5, "Missing 9", "8=FIX.4.4|35=D|34=1|49=CLIENT|56=SERVER|10=118|", false},
-        {6, "Invalid BodyLength", "8=FIX.4.4|9=ABC|35=D|34=1|49=CLIENT|56=SERVER|10=118|", false},
-        {7, "BodyLength = 0", "8=FIX.4.4|9=0|35=D|34=1|49=CLIENT|56=SERVER|10=118|", false},
-        {8, "BodyLength too small", "8=FIX.4.4|9=5|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|54=1|38=100|40=2|44=150.50|10=118|", false},
-        {9, "BodyLength too large", "8=FIX.4.4|9=500|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|54=1|38=100|40=2|44=150.50|10=118|", false},
-        {10, "Body doesn't end at SOH", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|54=1|38=100|40=2|44=150.5010=118|", false},
-        {11, "Malformed field", "8=FIX.4.4|9=105|35D|34=1|49=CLIENT|56=SERVER|10=118|", false},
-        {12, "Non-numeric tag", "8=FIX.4.4|9=105|XX=D|34=1|49=CLIENT|56=SERVER|10=118|", false},
-        {13, "Empty tag", "8=FIX.4.4|9=105|=D|34=1|49=CLIENT|56=SERVER|10=118|", false},
-        {14, "Empty field", "8=FIX.4.4|9=105|35=|34=1|49=CLIENT|56=SERVER|10=118|", false},
-        {15, "Duplicate tag", "8=FIX.4.4|9=105|35=D|34=1|34=2|49=CLIENT|56=SERVER|10=118|", false},
-        {16, "Missing checksum", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|", false},
-        {17, "Wrong checksum", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|54=1|38=100|40=2|44=150.50|10=999|", false},
-        {18, "Non-numeric checksum", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|10=ABC|", false},
-        {19, "2-digit checksum", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|10=18|", false},
-        {20, "4-digit checksum", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|10=0118|", false},
-        {21, "Checksum > 255", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|10=256|", false},
-        {22, "Data after checksum", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|10=118|EXTRA", false},
-        {23, "Missing 35", "8=FIX.4.4|9=105|34=1|49=CLIENT|56=SERVER|10=118|", false},
-        {24, "Missing 34", "8=FIX.4.4|9=105|35=D|49=CLIENT|56=SERVER|10=118|", false},
-        {25, "Missing 49", "8=FIX.4.4|9=105|35=D|34=1|56=SERVER|10=118|", false},
-        {26, "Missing 56", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|10=118|", false},
-        {27, "35=D valid", "8=FIX.4.4|9=100|35=D|34=1|49=CLIENT|56=SERVER|52=20260925-16:46:00.000|11=ORDER1|55=AAPL|54=1|38=100|40=2|44=150.50|10=106|", true},        {28, "35=D missing 11", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|55=AAPL|54=1|38=100|40=2|44=150.50|10=118|", false},
-        {29, "35=D missing 55", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|54=1|38=100|40=2|44=150.50|10=118|", false},
-        {30, "35=D missing 54", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|38=100|40=2|44=150.50|10=118|", false},
-        {31, "35=D missing 38", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|54=1|40=2|44=150.50|10=118|", false},
-        {32, "35=D missing 40", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|54=1|38=100|44=150.50|10=118|", false},
-        {33, "Invalid 54", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|54=9|38=100|40=2|44=150.50|10=118|", false},
-        {34, "Invalid 38", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|54=1|38=-10|40=2|44=150.50|10=118|", false},
-        {35, "Invalid 44", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|54=1|38=100|40=2|44=FREE|10=118|", false},
-        {36, "Invalid 40", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|54=1|38=100|40=9|44=150.50|10=118|", false},
-        {37, "40=1 without 44", "8=FIX.4.4|9=90|35=D|34=1|49=CLIENT|56=SERVER|52=20260925-16:46:00.000|11=ORDER1|55=AAPL|54=1|38=100|40=1|10=114|", true}, // Market order doesn't need price
-        {38, "40=2 with 44", "8=FIX.4.4|9=100|35=D|34=1|49=CLIENT|56=SERVER|52=20260925-16:46:00.000|11=ORDER1|55=AAPL|54=1|38=100|40=2|44=150.50|10=106|", true}, // Limit order needs price
-        {39, "40=2 without 44", "8=FIX.4.4|9=105|35=D|34=1|49=CLIENT|56=SERVER|11=ORDER1|55=AAPL|54=1|38=100|40=2|10=118|", false},
-        {40, "Unknown 35", "8=FIX.4.4|9=105|35=ZZ|34=1|49=CLIENT|56=SERVER|10=118|", false},
-        {41, "Field-order violations", "8=FIX.4.4|9=105|34=1|35=D|49=CLIENT|56=SERVER|10=118|", false}, // Tag 35 must follow Tag 9
-        {42, "Extremely large fields", "8=FIX.4.4|9=105|35=D|34=1|49=" + std::string(1000, 'A') + "|56=SERVER|10=118|", false},
-        {43, "Extremely large BodyLength", "8=FIX.4.4|9=999999999|35=D|34=1|49=CLIENT|56=SERVER|10=118|", false},
-        {44, "Random/fuzz input", "alksjd%#$!@#\x01\x029=35=D|==", false}
-    };
-
-    int passed_count = 0;
-    for (const auto& test : tests) {
-        if (run_test(test)) {
-            passed_count++;
-        }
-    }
-
-    std::cout << "\n----------------------------------------\n";
-    std::cout << "Results: " << passed_count << " / " << tests.size() << " passed.\n";
-    std::cout << "----------------------------------------\n";
-}
-// #include "Parser.hpp"
-#include "Server.hpp"
-#include "Reactor.hpp"
-#include "Ome.hpp"
-
-int	main()
+class Reactor
 {
-    std::string ip = "127.0.0.1", port = "8080";
-    Ome ome;
-    // ome.run();
-    ome.test_parser();
-	ome.test_engine();
+private:
+    PlatformPoller		_poller;
+    std::atomic<bool>   _running;
 
-    // std::cout << parser[8] << std::endl;
-	std::cout << "Cmake is working" << std::endl;
+public:
+    Reactor();
+    ~Reactor();
+
+    void run();
+    void add(IPollable* poll_obj, PollFlags events);
+    void del(IPollable* poll_obj);
+    void stop();
+};
+#pragma once
+
+#include <fcntl.h>
+#include <unistd.h>
+
+#include "Utils.hpp"
+
+class Fd
+{
+    private:
+        int _fd;
+        
+    public:
+        explicit Fd(int fd = -1) : _fd(fd) {};
+
+        Fd(const Fd&) = delete;
+        Fd  &operator=(const Fd&) = delete;
+        Fd  &operator=(int fd)
+        {
+            if (_fd < 0)
+                _fd = fd;
+            return (*this);
+        }
+        ~Fd() { close(); }
+
+        int get() const { return (_fd); }
+        void    close()
+        {
+            if (_fd >= 0)
+                if (::close(_fd) < 0)
+                    throw_("fd closing failed");
+            _fd = -1;
+        };
+
+        void    set_nblock()
+        {
+            if (_fd < 0)
+                throw_("none file descriptor to set non-blocking");
+            if (fcntl(_fd, F_SETFL, fcntl(_fd, F_GETFL, 0) | O_NONBLOCK) < 0)
+                throw_("non-blocking set failed");
+        }
+
+        operator int() const {return _fd;}
+};
+#pragma once
+
+#include <system_error>
+#include <iostream>
+#include <type_traits>
+#include <charconv>
+#include <string_view>
+
+[[noreturn]] inline void throw_(const char *msg)
+{
+    throw   std::system_error(errno, std::generic_category(), msg);
 }
-# OME
-Low-Latency Order Matching Engine 
 
-cmake_minimum_required(VERSION 3.14)
+template <typename T>
+    requires (std::is_arithmetic_v<T> && !std::is_same_v<std::remove_cv_t<T>, bool>)
+[[nodiscard]] constexpr bool to_num(std::string_view sv, T& out) noexcept {
+    if (sv.empty()) {
+        return false;
+    }
+    const char* begin = sv.data();
+    const char* end   = begin + sv.size();
+    auto [ptr, ec]    = std::from_chars(begin, end, out);
+    return ec == std::errc{} && ptr == end;
+}
+
+
+template <typename T>
+    requires (std::is_arithmetic_v<T> && !std::is_same_v<std::remove_cv_t<T>, bool>)
+[[nodiscard]] constexpr bool to_num(std::string_view value, T& result) noexcept
+{
+    if (value.empty())
+        return false;
+    const char* begin = value.data();
+    const char* end   = begin + value.size();
+    auto [ptr, ec]    = std::from_chars(begin, end, result);
+    return ec == std::errc{} && ptr == end;
+}
+
+// 1-argument validation overload: checks if `value` is a valid number without needing an output variable
+[[nodiscard]] constexpr bool to_num(std::string_view value) noexcept
+{
+    size_t dummy = 0;
+    return to_num(value, dummy);
+}cmake_minimum_required(VERSION 3.14)
 
 project(OME VERSION 1.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -1978,3 +2228,19 @@ if(OME_BUILD_TESTS)
     gtest_discover_tests(ome_tests)
 
 endif()
+// #include "Parser.hpp"
+#include "Server.hpp"
+#include "Reactor.hpp"
+#include "Ome.hpp"
+
+int	main()
+{
+    std::string ip = "127.0.0.1", port = "8080";
+    Ome ome;
+    ome.test_parser();
+    // ome.test_parser();
+	// ome.test_engine();
+
+    // std::cout << parser[8] << std::endl;
+	std::cout << "Cmake is working" << std::endl;
+}

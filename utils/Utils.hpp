@@ -13,19 +13,6 @@
 
 template <typename T>
     requires (std::is_arithmetic_v<T> && !std::is_same_v<std::remove_cv_t<T>, bool>)
-[[nodiscard]] constexpr bool to_num(std::string_view sv, T& out) noexcept {
-    if (sv.empty()) {
-        return false;
-    }
-    const char* begin = sv.data();
-    const char* end   = begin + sv.size();
-    auto [ptr, ec]    = std::from_chars(begin, end, out);
-    return ec == std::errc{} && ptr == end;
-}
-
-
-template <typename T>
-    requires (std::is_arithmetic_v<T> && !std::is_same_v<std::remove_cv_t<T>, bool>)
 [[nodiscard]] constexpr bool to_num(std::string_view value, T& result) noexcept
 {
     if (value.empty())

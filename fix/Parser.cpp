@@ -1,37 +1,42 @@
 #include "Parser.hpp"
 
-Parser::Parser() {}
-
-Parser::~Parser() {}
-
-bool    Parser::extract(std::string_view item, FixMsg& fix_msg)
+bool Parser::extract(std::string_view item)
 {
-    size_t  eq_pos = item.find('=');
-    if (eq_pos != std::string_view::npos)
+    size_t eq_pos = item.find('=');
+    if (eq_pos == std::string_view::npos)
     {
-		FixField	field;
-		field.tag = item.substr(eq_pos);
-		field.value = item.substr(eq_pos + 1);
-		return (fix_msg.push(field));
-	}
-	fix_msg.status = FixMsgStatus::Corrupt;
-    return (false);
+        _current_msg.status = FixMsgStatus::Corrupt;
+        return false;
+    }
+    return _current_msg.push(item.substr(0, eq_pos), item.substr(eq_pos + 1));
 }
 
-// size_t	Parser::find()
-
-FixMsg	Parser::try_extract(std::string_view raw, size_t &readByte)
+bool Parser::try_extract(std::string_view raw, size_t& readByte, FixMsg& out)
 {
-	// if (readByte > raw.size())
-	// 	return ;
+    size_t start = 0;
+    size_t pos   = 0;
+    readByte     = 0;
 
-	FixMsg	fix_msg;
-	size_t	pos = 0, start = 0;
-	while ((pos = raw.find(SOH, start)) != null)
-	{
-		if (!extract(raw.substr(start, pos - start), fix_msg))
-			return fix_msg;
-		start = pos + 1;
-	}
+    while ((pos = raw.find(SOH, start)) != null)
+    {
+        extract(raw.substr(start, pos - start));
+        start = pos + 1;
 
+        // Every complete tag up to `start` is now safely stored in `_current_msg`
+        readByte = start;
+
+        if (_current_msg.status == FixMsgStatus::Complete ||
+            _current_msg.status == FixMsgStatus::Corrupt)
+        {
+            out = std::move(_current_msg);
+            _current_msg.reset(); // Ready for the next FIX message
+            return true;
+        }
+    }
+
+    // Reached end of current TCP chunk mid-tag (no trailing SOH yet).
+    // `readByte` equals the exact offset after the last complete SOH tag,
+    // so next time `Client` passes `raw` starting right at the unfinished tag!
+    return false;
 }
+

@@ -103,12 +103,25 @@ bool    FixMsg::check_structure(FixField field)
 
     if (!to_num(field.tag))
         return false;
+    return true;
 }
 
-bool FixMsg::push(FixField field)
+bool    FixMsg::push(std::string_view tag, std::string_view value)
 {
+    FixField    field;
+
+    if (!to_num(tag))
+    {
+        fix_errcode = FixErrorCode::malformed_value;
+        return (false);
+    }
+    field.value = value;
+
     if (!check(field))
+    {
+        status = FixMsgStatus::Corrupt;
         return false;
+    }
 
     // Calculate BodyLength from fields after tag 9,
     // excluding tag 10.
@@ -129,4 +142,23 @@ bool FixMsg::push(FixField field)
         status = FixMsgStatus::Complete;
 
     return true;
+}
+
+void    FixMsg::reset() noexcept
+{
+    status = FixMsgStatus::Incomplete;
+    type = FixMsgType::Undefined;
+    has_capacity = false;
+    capacity = 0;
+    length = 0;
+    checksum = 0;
+    total_byte = 0;
+    version = {};
+    // raw_msg_type = {};
+    // sender_comp_id = {};
+    // target_comp_id = {};
+    // sending_time = {};
+    // seq_num = 0;
+    // has_seq_num = false;
+    fields.clear();
 }
