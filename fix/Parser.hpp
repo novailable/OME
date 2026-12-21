@@ -22,5 +22,5 @@ public:
     // Consumes complete SOH-delimited tags from `raw`, advancing `readByte`
     // for every tag already stored in `_current_msg`.
     // Returns true when a Complete or Corrupt message is ready in `out`.
-    bool try_extract(std::string_view raw, size_t& readByte, FixMsg& out);
+    FixMsgStatus try_extract(std::string_view raw, size_t& readByte, FixMsg& out);
 };

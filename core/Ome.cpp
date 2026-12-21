@@ -23,13 +23,24 @@ void    Ome::run()
 void    Ome::test_parser()
 {
 	
-    std::string msg = "8=FIX.4.4|9=72|35=1|49=BuySide|56=SellSide|34=2|52=20190605-16:56:17.419|112=TestReqID|10=215|8=FIX.4.4|9=72|35=1|49=BuySide|";
+    std::string msg = "8=FIX.4.4|9=72|35=1|49=BuySide|56=SellSide|34=2|52=20190605-16:56:17.419|";
+//            112=TestReqID|10=215|8=FIX.4.4|9=72|35=1|49=BuySide|
     Parser  parser;
 
-    FixMsg  fixmsg = parser.try_extract(sanitize_fix(msg));
-    if (fixmsg.status != FixMsgStatus::Complete)
-        std::cout << "error" << std::endl;
-    // run_all_tests();
+    FixMsg  fixmsg;
+    size_t  readByte;
+    switch (parser.try_extract(sanitize_fix(msg), readByte, fixmsg))
+    {
+        case FixMsgStatus::Complete:
+            std::cout << "complete" << std::endl;
+            break ;
+        case FixMsgStatus::Incomplete:
+            std::cout << "Incomplete" << std::endl;
+            break;
+        case FixMsgStatus::Corrupt:
+            std::cout << "Corrupt" << std::endl;
+            break ;
+    }
 }
 
 static SPSCQueue<Order, 1024> g_queue;

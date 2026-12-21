@@ -101,6 +101,9 @@ bool    FixMsg::check_structure(FixField field)
     if (fields.size() == 1 && field.tag != "9")
         return false;
 
+    if (fields.size() == 3 && field.tag != "35")
+        return false;
+
     if (!to_num(field.tag))
         return false;
     return true;
@@ -115,6 +118,8 @@ bool    FixMsg::push(std::string_view tag, std::string_view value)
         fix_errcode = FixErrorCode::malformed_value;
         return (false);
     }
+
+    field.tag = tag;
     field.value = value;
 
     if (!check(field))

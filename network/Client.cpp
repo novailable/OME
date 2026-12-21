@@ -56,25 +56,25 @@ void	Client::extract_msg()
 			reinterpret_cast<const char*>(_buffer.data() + _readByte),
 			_buffer.size() - _readByte
 		);
-
-		size_t consumed = 0;
-		FixMsg fix_msg = _parser.try_extract(raw, consumed);
-
-		if (fix_msg.status == FixMsgStatus::Incomplete)
-			break; // Wait for more bytes from the network
-
-		if (fix_msg.status == FixMsgStatus::Corrupt)
+				
+		FixMsg fix_msg;
+		switch (_parser.try_extract(raw, _readByte, fix_msg))
 		{
-			// Handle bad message / disconnect
+			case FixMsgStatus::Corrupt:
 			cleanup();
-			return;
+			return ;
+			
+			case FixMsgStatus::Complete:
+			std::cout << "complete" << std::endl;
+			break ;
+			
+			case FixMsgStatus::Incomplete:
+			return ;
 		}
-		_readByte += consumed;
 	}
-
-	if (_readByte > 0)
+	if (_readByte == _buffer.size())
 	{
-		_buffer.erase(_buffer.begin(), _buffer.begin() + _readByte);
+		_buffer.clear();
 		_readByte = 0;
 	}
 }

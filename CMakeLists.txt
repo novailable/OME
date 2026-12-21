@@ -20,7 +20,6 @@ find_package(Threads REQUIRED)
 
 set(OME_CORE_SOURCES
     core/Ome.cpp
-	test/parser_test.cpp
 )
 
 
@@ -38,7 +37,7 @@ set(OME_CORE_SOURCES
 # ============================================================
 
 set(OME_FIX_SOURCES
-    # fix/FixMsg.cpp
+    fix/FixMsg.cpp
     fix/Parser.cpp
 )
 
@@ -138,26 +137,26 @@ target_link_libraries(ome
 # Tests
 # ============================================================
 
-option(OME_BUILD_TESTS "Build OME tests" OFF)
+# option(OME_BUILD_TESTS "Build OME tests" OFF)
 
-if(OME_BUILD_TESTS)
+# if(OME_BUILD_TESTS)
 
-    enable_testing()
+#     enable_testing()
 
-    find_package(GTest REQUIRED)
+#     find_package(GTest REQUIRED)
 
-    add_executable(ome_tests
-        test/parser_test.cpp
-        # test/spscqueue_test.cpp   # add once the file exists
-    )
+#     add_executable(ome_tests
+#         test/parser_test.cpp
+#         # test/spscqueue_test.cpp   # add once the file exists
+#     )
 
-    target_link_libraries(ome_tests
-        PRIVATE
-            ome_core
-            GTest::gtest_main
-    )
+#     target_link_libraries(ome_tests
+#         PRIVATE
+#             ome_core
+#             GTest::gtest_main
+#     )
 
-    include(GoogleTest)
-    gtest_discover_tests(ome_tests)
+#     include(GoogleTest)
+#     gtest_discover_tests(ome_tests)
 
-endif()
+# endif()

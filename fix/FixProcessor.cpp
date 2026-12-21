@@ -1,7 +1,6 @@
 #include "FixMsg.hpp"
 
 
-
 void    process(FixMsg msg)
 {
     FixField    msg_type = msg.fields[3];
