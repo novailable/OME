@@ -5,6 +5,7 @@
 
 #include "Reactor.hpp"
 #include "Client.hpp"
+#include "FixSession.hpp"
 
 class Client;
 
@@ -14,6 +15,7 @@ class   ClientManager
         Reactor    *_reactor;
         std::unordered_map<int, std::unique_ptr<Client>>    _clients;
         // std::vector<std::pair<std::string, int>>    _messages;
+        std::unordered_map<uint32_t, Fix::Session> _sessions;
 
     public:
         ClientManager();

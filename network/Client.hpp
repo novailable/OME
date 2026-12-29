@@ -7,7 +7,8 @@
 #include "Fd.h"
 #include "IPollable.hpp"
 #include "Parser.hpp"
-#include "FixMsg.hpp"
+#include "Fix.hpp"
+// #include "FixMsg.hpp"
 
 class ClientManager;
 
@@ -22,7 +23,7 @@ class Client : public IPollable
         
         std::vector<std::uint8_t>	_buffer;
         size_t  _readByte = 0;
-		Parser	_parser;
+		Fix::Parser	_parser;
 
         void    extract_msg();
 

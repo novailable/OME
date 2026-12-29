@@ -6,8 +6,21 @@
 void run_all_tests();
 
 inline std::string sanitize_fix(std::string msg) {
-    std::replace(msg.begin(), msg.end(), '|', '\x01');
-    return msg;
+    std::string body(msg);
+    std::replace(body.begin(), body.end(), '|', '\x01');
+
+    std::string packet = "8=" + std::string("FIX.4.4") + '\x01' +
+                         "9=" + std::to_string(body.size()) + '\x01' +
+                         body;
+
+    unsigned int sum = 0;
+    for (unsigned char c : packet)
+        sum += c;
+
+    char chk[8];
+    std::snprintf(chk, sizeof(chk), "10=%03u\x01", sum & 0xFFu);
+    packet += chk;
+    return packet;
 }
 
 
@@ -23,21 +36,36 @@ void    Ome::run()
 void    Ome::test_parser()
 {
 	
-    std::string msg = "8=FIX.4.4|9=72|35=1|49=BuySide|56=SellSide|34=2|52=20190605-16:56:17.419|";
-//            112=TestReqID|10=215|8=FIX.4.4|9=72|35=1|49=BuySide|
+// Valid FIX 4.4 Logon (with '|' as delimiter, matching SOH = 0x01 when sanitized)
+    std::string logon = "35=A|34=1|49=CLIENT1|56=YOUR_SERVER|52=20261227-11:20:00.000|98=0|108=30|",
+                heartbeat = "35=0|34=2|49=CLIENT1|56=YOUR_SERVER|52=20261227-11:20:30.000",
+                heartbeat112 = "35=0|34=3|49=CLIENT1|56=YOUR_SERVER|52=20261227-11:20:31.000|112=TEST_1|",
+                testrequest = "35=1|34=4|49=CLIENT1|56=YOUR_SERVER|52=20261227-11:21:00.000|112=TEST_1|",
+                resendrequest = "35=2|34=5|49=CLIENT1|56=YOUR_SERVER|52=20261227-11:21:10.000|7=2|16=0|",
+                reject = "35=3|34=6|49=YOUR_SERVER|56=CLIENT1|52=20261227-11:21:11.000|45=5|371=54|372=D|373=5|58=Invalid Side",
+                sequencereq = "35=4|34=2|49=CLIENT1|56=YOUR_SERVER|52=20261227-11:21:12.000|123=Y|36=5|",
+                logout = "35=5|34=7|49=CLIENT1|56=YOUR_SERVER|52=20261227-11:22:00.000|58=Normal logout|";
+
+    std::string limitbuy = "35=D|34=8|49=CLIENT1|56=YOUR_SERVER|52=20261227-11:22:10.000|11=ORD_1|55=BTCUSD|54=1|38=10|40=2|44=95000|60=20261227-11:22:10.000|",
+                marketsell = "35=D|34=9|49=CLIENT1|56=YOUR_SERVER|52=20261227-11:22:15.000|11=ORD_2|55=BTCUSD|54=2|38=5|40=1|60=20261227-11:22:15.000|",
+                ordercancel = "35=F|34=10|49=CLIENT1|56=YOUR_SERVER|52=20261227-11:22:20.000|11=CXL_1|41=ORD_1|55=BTCUSD|54=1|60=20261227-11:22:20.000|",
+                executionrepot = "35=8|34=8|49=YOUR_SERVER|56=CLIENT1|52=20261227-11:22:10.001|37=1|11=ORD_1|17=EXEC_1|150=0|39=0|55=BTCUSD|54=1|38=10|151=10|14=0|6=0|";
+
+    using namespace Fix;
     Parser  parser;
 
-    FixMsg  fixmsg;
+    Msg  fixmsg;
     size_t  readByte;
-    switch (parser.try_extract(sanitize_fix(msg), readByte, fixmsg))
+    switch (parser.try_extract(sanitize_fix(marketsell), readByte, fixmsg))
     {
-        case FixMsgStatus::Complete:
+        case Msg::Status::Complete:
             std::cout << "complete" << std::endl;
+            std::cout << fixmsg.length << std::endl;
             break ;
-        case FixMsgStatus::Incomplete:
+        case Msg::Status::Incomplete:
             std::cout << "Incomplete" << std::endl;
             break;
-        case FixMsgStatus::Corrupt:
+        case Msg::Status::Corrupt:
             std::cout << "Corrupt" << std::endl;
             break ;
     }

@@ -25,7 +25,6 @@ void    Client::handle(uint32_t events)
 	{
 		constexpr   size_t  CHUNK = 4096;
 		uint8_t		buffer[CHUNK];
-		FixMsg		fix_msg;
 		while(true)
 		{
 			ssize_t	bytes = recv(_fd, buffer, CHUNK, 0);
@@ -44,7 +43,7 @@ void    Client::handle(uint32_t events)
 			return ;
 		}
 
-		extract_msg();
+		process_msg(extract_msg());
 	}
 }
 
@@ -57,26 +56,31 @@ void	Client::extract_msg()
 			_buffer.size() - _readByte
 		);
 				
-		FixMsg fix_msg;
+		Fix::Msg fix_msg;
+		using MsgStatus = Fix::Msg::Status;
+
 		switch (_parser.try_extract(raw, _readByte, fix_msg))
 		{
-			case FixMsgStatus::Corrupt:
+			case MsgStatus::Corrupt:
 			cleanup();
 			return ;
 			
-			case FixMsgStatus::Complete:
+			case MsgStatus::Complete:
+				// process_msg(fix_msg);
 			std::cout << "complete" << std::endl;
 			break ;
 			
-			case FixMsgStatus::Incomplete:
+			case MsgStatus::Incomplete:
 			return ;
 		}
 	}
+
 	if (_readByte == _buffer.size())
 	{
 		_buffer.clear();
 		_readByte = 0;
 	}
+
 }
 
 void    Client::cleanup()

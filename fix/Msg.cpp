@@ -1,25 +1,28 @@
 
-#include "FixMsg.hpp"
 
 #include <charconv>
 #include <system_error>
+
+#include "Msg.hpp"
 #include "Parser.hpp"
 #include "Utils.hpp"
 
-bool FixMsg::check_version(FixField field)
+using namespace Fix;
+
+bool Msg::check_version(Field field)
 {
-    if (field.tag != "8")
+    if (field.tag != 8)
         return true;
 
     if (!version.empty())
     {
-        fix_errcode = FixErrorCode::tag_duplicate;
+        fix_errcode = ErrorCode::tag_duplicate;
         return false;
     }
 
     if (field.value.empty())
     {
-        fix_errcode = FixErrorCode::malformed_value;
+        fix_errcode = ErrorCode::malformed_value;
         return false;
     }
 
@@ -27,59 +30,59 @@ bool FixMsg::check_version(FixField field)
     return true;
 }
 
-bool FixMsg::check_length(FixField field)
+bool Msg::check_length(Field field)
 {
-    if (field.tag != "9")
+    if (field.tag != 9)
         return true;
 
     if (has_capacity || version.empty())
     {
-        fix_errcode = FixErrorCode::tag_duplicate;
+        fix_errcode = ErrorCode::tag_duplicate;
         return false;
     }
 
     if (!to_num(field.value, capacity))
     {
-        fix_errcode = FixErrorCode::malformed_value;
+        fix_errcode = ErrorCode::malformed_value;
         return false;
     }
     has_capacity = true;
     return true;
 }
 
-bool FixMsg::check_checksum(FixField field)
+bool Msg::check_checksum(Field field)
 {
-    if (field.tag != "10")
+    if (field.tag != 10)
         return true;
 
     if (!has_capacity)
     {
-        fix_errcode = FixErrorCode::malformed_value;
+        fix_errcode = ErrorCode::malformed_value;
         return false;
     }
 
     if (!to_num(field.value, checksum) || checksum > 255)
     {
-        fix_errcode = FixErrorCode::malformed_value;
+        fix_errcode = ErrorCode::malformed_value;
         return false;
     }
 
     if ((total_byte % 256) != checksum)
     {
-        fix_errcode = FixErrorCode::bad_checksum;
+        fix_errcode = ErrorCode::bad_checksum;
         return false;
     }
 
     if (length != capacity)
     {
-        fix_errcode = FixErrorCode::malformed_value;
+        fix_errcode = ErrorCode::malformed_value;
         return false;
     }
 
     return true;
 }
 
-bool FixMsg::check(FixField field)
+bool Msg::check(Field field)
 {
     return (
         check_structure(field) &&
@@ -89,53 +92,50 @@ bool FixMsg::check(FixField field)
     );
 }
 
-bool    FixMsg::check_structure(FixField field)
+bool    Msg::check_structure(Field field)
 {
-    if (status != FixMsgStatus::Incomplete)
+    if (status != Status::Incomplete)
         return false;
 
     // FIX messages start with tag 8, followed by tag 9.
-    if (fields.empty() && field.tag != "8")
+    if (fields.empty() && field.tag != 8)
         return false;
 
-    if (fields.size() == 1 && field.tag != "9")
+    if (fields.size() == 1 && field.tag != 9)
         return false;
 
-    if (fields.size() == 3 && field.tag != "35")
+    if (fields.size() == 2 && field.tag != 35)
         return false;
 
-    if (!to_num(field.tag))
-        return false;
     return true;
 }
 
-bool    FixMsg::push(std::string_view tag, std::string_view value)
+bool    Msg::push(std::string_view tag, std::string_view value)
 {
-    FixField    field;
+    Field    field;
 
-    if (!to_num(tag))
+    if (!to_num(tag, field.tag))
     {
-        fix_errcode = FixErrorCode::malformed_value;
+        fix_errcode = ErrorCode::malformed_value;
         return (false);
     }
 
-    field.tag = tag;
     field.value = value;
 
     if (!check(field))
     {
-        status = FixMsgStatus::Corrupt;
+        status = Status::Corrupt;
         return false;
     }
 
     // Calculate BodyLength from fields after tag 9,
     // excluding tag 10.
 
-    if (field.tag != "10")
+    if (field.tag != 10)
     {
         if (fields.size() >= 2)
-            length += field.tag.size()  + 2 + field.value.size();
-        for (unsigned char c : field.tag)
+            length += tag.size()  + 2 + field.value.size();
+        for (unsigned char c : tag)
             total_byte += c;
         for (unsigned char c : field.value)
             total_byte += c;
@@ -143,16 +143,16 @@ bool    FixMsg::push(std::string_view tag, std::string_view value)
     }
     fields.push_back(field);
 
-    if (field.tag == "10")
-        status = FixMsgStatus::Complete;
+    if (field.tag == 10)
+        status = Status::Complete;
 
     return true;
 }
 
-void    FixMsg::reset() noexcept
+void    Msg::reset() noexcept
 {
-    status = FixMsgStatus::Incomplete;
-    type = FixMsgType::Undefined;
+    status = Status::Incomplete;
+    type = Type::Undefined;
     has_capacity = false;
     capacity = 0;
     length = 0;

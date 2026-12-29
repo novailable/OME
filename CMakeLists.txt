@@ -37,7 +37,7 @@ set(OME_CORE_SOURCES
 # ============================================================
 
 set(OME_FIX_SOURCES
-    fix/FixMsg.cpp
+    fix/Msg.cpp
     fix/Parser.cpp
 )
 
